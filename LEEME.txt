@@ -1,0 +1,13 @@
+CAUDAL · Cómo instalarla en tu iPhone (gratis, sin Mac)
+
+1. Descomprime este zip: en la app Archivos, toca Caudal-web.zip.
+2. En Safari entra en github.com y crea una cuenta gratuita.
+3. Toca "+" › "New repository". Nombre: caudal. Marca "Public" y "Add a README file". Pulsa "Create repository".
+4. En el repositorio: "Add file" › "Upload files" › elige los 6 archivos de la carpeta (index.html, manifest.webmanifest, sw.js, icon-180.png, icon-192.png, icon-512.png) › "Commit changes".
+   (Si no ves "Add file", en Safari toca "aA" › "Solicitar sitio web de escritorio".)
+5. "Settings" › "Pages" › Source: "Deploy from a branch", Branch: "main" y "/ (root)" › Save. Espera 1–2 minutos.
+6. Abre en Safari https://TU-USUARIO.github.io/caudal/
+7. Toca Compartir › "Añadir a pantalla de inicio". Abre Caudal desde el icono.
+
+El código queda público en GitHub, pero tus datos NO: se guardan solo en tu iPhone.
+Haz una copia de vez en cuando: Ajustes › Exportar copia de seguridad.
