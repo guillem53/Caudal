@@ -463,7 +463,14 @@ const Core = (() => {
     for (const r of records) {
       const ts = r.stamp.time ? new Date(`${r.stamp.date}T${r.stamp.time}:00`).getTime() : null;
       const ext = 'sc:' + hash(r.line + r.rest);
-      if (r.kind === 'wallet') {
+      if (r.kind === 'gasto' || r.kind === 'ingreso') {
+        // Respuesta manual desde Atajos: FECHA|gasto|IMPORTE|CONCEPTO  o  FECHA|ingreso|IMPORTE|CONCEPTO
+        const [amt, ...m] = r.rest.split('|');
+        const v = parseMoney(amt);
+        if (!v) { failed.push(r.line); continue; }
+        const concept = m.join(' ').trim(), income = r.kind === 'ingreso';
+        drafts.push({ amount: Math.abs(v), kind: income ? 'income' : 'expense', title: concept || (income ? 'Ingreso' : 'Gasto'), date: r.stamp.date, time: r.stamp.time, ts, source: 'shortcut', pay: income ? 'transfer' : 'card', ext, original: concept });
+      } else if (r.kind === 'wallet') {
         const [amt, ...m] = r.rest.split('|');
         const v = parseMoney(amt);
         if (!v) { failed.push(r.line); continue; }
@@ -622,7 +629,7 @@ const WEEKDAYS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes
 const MONTHS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 const PAY = { card: 'Tarjeta', cash: 'Efectivo', bizum: 'Bizum', transfer: 'Transferencia', debit: 'Domiciliación', other: 'Otro' };
 const ITYPE = { salary: 'Nómina', extra: 'Paga extra', additional: 'Ingreso adicional', refund: 'Devolución', other: 'Otro ingreso' };
-const SRC = { manual: 'Manual', recurring: 'Ingreso recurrente', fixed: 'Gasto fijo', csv: 'Extracto importado', wallet: 'Apple Pay (Atajos)', notification: 'Notificación del banco' };
+const SRC = { manual: 'Manual', recurring: 'Ingreso recurrente', fixed: 'Gasto fijo', csv: 'Extracto importado', wallet: 'Apple Pay (Atajos)', notification: 'Notificación del banco', shortcut: 'Atajos' };
 const PALETTE = ['#34d399', '#2dd4bf', '#22d3ee', '#38bdf8', '#60a5fa', '#7c8cff', '#818cf8', '#a78bfa', '#c084fc', '#e879f9', '#f472b6', '#fb7185', '#ff6b6b', '#f97316', '#fb923c', '#fbbf24', '#facc15', '#a3e635', '#4ade80', '#94a3b8'];
 const SEEDS = [
   ['Alimentación', '#34d399', 'expense'], ['Restaurantes', '#f97316', 'expense'], ['Transporte', '#38bdf8', 'expense'], ['Gasolina', '#fbbf24', 'expense'],
@@ -1253,6 +1260,7 @@ function autoSheet() {
     body: `<p class="note" style="margin:0">iOS no deja que una app lea las notificaciones de otras. La vía autorizada es la app <b>Atajos</b>: una automatización apunta cada pago en un archivo de texto de tu iCloud Drive, sin abrir nada, y Caudal lo lee cuando pulsas «Sincronizar». Los repetidos se descartan solos, así que puedes sincronizar el mismo archivo tantas veces como quieras.</p>
     <div class="card" style="background:var(--card2)"><h2>1 · Pagos con Apple Pay (iOS 17+)</h2><ol class="steps"><li>Atajos › <b>Automatización</b> › <b>+</b> › <b>Transacción</b> (en iOS 26+ se llama <b>Wallet</b>). Elige tus tarjetas y marca <b>Ejecutar inmediatamente</b>.</li><li>Añade la acción <b>Texto</b> y escribe, usando variables:<br><code>Fecha actual|wallet|Importe|Comercio</code><br>(toca «Fecha actual» › Formato › <b>ISO 8601</b> con hora; «Importe» y «Comercio» salen de <i>Entrada del atajo</i>).</li><li>Añade <b>Añadir al archivo de texto</b>: archivo <code>Caudal.txt</code> en iCloud Drive › Atajos, con «Crear nueva línea» activado.</li></ol></div>
     <div class="card" style="background:var(--card2)"><h2>2 · Avisos del banco (iOS 27+)</h2><ol class="steps"><li>Atajos › Automatización › <b>+</b> › <b>Notificación</b>. Elige la app de tu banco y, si quieres, filtra por «€». Marca <b>Ejecutar inmediatamente</b>.</li><li>Acción <b>Texto</b>: <code>Fecha actual|notif|Entrada del atajo</code></li><li>Acción <b>Añadir al archivo de texto</b> al mismo <code>Caudal.txt</code>.</li></ol><p class="note" style="margin:8px 0 0">Captura también pagos con tarjeta física, Bizum y transferencias si tu banco los notifica con importe.</p></div>
+    <div class="card" style="background:var(--card2)"><h2>3 · Que te pregunte (gasto o ingreso)</h2><ol class="steps"><li>Atajos › Automatización › <b>+</b> › <b>Notificación</b> › app de tu banco › <b>Ejecutar inmediatamente</b>.</li><li>Acción <b>Elegir del menú</b> con las opciones <b>Gasto</b>, <b>Ingreso</b> e <b>Ignorar</b>.</li><li>En <b>Gasto</b>: <b>Pedir entrada</b> (Número, «¿Importe?») y otra <b>Pedir entrada</b> (Texto, «¿Concepto?»). Después <b>Texto</b>: <code>Fecha actual|gasto|Importe|Concepto</code> y <b>Añadir al archivo de texto</b> › <code>Caudal.txt</code>.</li><li>En <b>Ingreso</b>: igual, pero con <code>Fecha actual|ingreso|Importe|Concepto</code>. En <b>Ignorar</b> no pongas nada.</li></ol><p class="note" style="margin:8px 0 0">Úsalo en lugar de la opción 2, no las dos a la vez para el mismo banco.</p></div>
     <label class="btn pri" style="position:relative">Sincronizar archivo de Atajos<input type="file" accept=".txt,text/plain" data-sync style="position:absolute;inset:0;opacity:0"></label>
     <details><summary class="small" style="cursor:pointer;padding:8px 0">O pega las líneas aquí</summary><textarea data-paste placeholder="2026-12-05T13:40|wallet|35,00 €|Mercadona"></textarea><button class="btn" type="button" data-pastego style="margin-top:8px">Procesar texto</button></details>
     <div class="card" style="background:var(--card2)"><h2>Probar una notificación</h2><textarea data-test placeholder="Pega aquí un aviso real de tu banco, p. ej. «Compra de 35,00 € en Mercadona»"></textarea><div data-testout class="note" style="margin-top:8px">No se guarda nada; solo verás qué detectaría Caudal.</div></div>
